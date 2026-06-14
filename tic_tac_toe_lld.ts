@@ -382,3 +382,15 @@ class TicTacToeSystem {
         TicTacToeSystem.instance = null;
     }
 }
+
+TicTacToeSystem
+|---Game
+    ├── Board
+    ├── Cell
+    │ ├── symbol
+    ├── Player
+    ├── Scoreboard (Observer)
+    ├── WinningStrategy (Strategy)
+    │ ├── row win
+    │ ├── column win
+    │ ├── diagonal win
