@@ -100,3 +100,17 @@ export class Autocomplete {
     return ranked.slice(0, this.suggestionLimit).map(w => w.word);
   }
 }
+
+Auto Complete
+├── Trie
+│ ├── root (TrieNode)
+├── SuggestRankingStrategy
+│ ├── alphabeticalRanking
+│ ├── frequencyRanking
+└── WordInfo (map<word, frequency>)
+
+TrieNode
+├── children (map<letter,trienode>)
+├── frequency
+├── word
+└── isTerminal
