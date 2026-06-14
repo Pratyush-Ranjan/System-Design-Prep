@@ -247,3 +247,11 @@ const game = new Game.Builder()
   .build();
 
 game.play();
+
+Game
+├── Board
+    ├── BoardEntities
+    │ ├── snake (start, end)
+    │ └── ladder (start, end)
+├── Player
+└── Dice
