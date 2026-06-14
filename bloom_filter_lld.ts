@@ -152,3 +152,16 @@ class BloomFilterBuilder {
     return new (BloomFilter as any)(config, this._hashStrategy);
   }
 }
+
+BloomFilter
+├── BloomFilterConfig
+│ ├── expectedElements
+| ├── bitArraySize
+| ├── numTimesHashFunction
+│ └── falsePositiveRate
+├── BitArray
+│ └── bits (array<boolean>)
+├── HashingStrategy
+│ ├── Murmur
+│ ├── DJB2
+└── BloomFilterBuilder
