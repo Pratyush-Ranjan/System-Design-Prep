@@ -53,3 +53,10 @@ export class SearchEngine {
     return rankedIds.map(id => this.documents.get(id)!);
   }
 }
+
+Search Engine
+├── Inverted Index
+│ ├── index (map<word, map<docId, wordFrequencyInDoc>>)
+├── RankingStrategy
+│ ├── FrequencyRanking (docIds[] -> sorted in desc of word frequency)
+└── Document
