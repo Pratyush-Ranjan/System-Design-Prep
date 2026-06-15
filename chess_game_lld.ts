@@ -25,10 +25,24 @@ class Position {
 }
 
 class Cell {
+    private piece?: Piece;
+
     constructor(
-        public position: Position,
-        public piece?: Piece
+        public readonly row: number,
+        public readonly col: number
     ) {}
+
+    public getPiece(): Piece | undefined {
+        return this.piece;
+    }
+
+    public setPiece(piece?: Piece): void {
+        this.piece = piece;
+    }
+
+    public isEmpty(): boolean {
+        return this.piece === undefined;
+    }
 }
 
 abstract class Piece {
@@ -153,40 +167,84 @@ class Move {
 }
 
 class Board {
-
-    grid: Cell[][] = [];
+    private board: Cell[][] = [];
 
     constructor() {
-        for(let i=0;i<8;i++){
-            this.grid[i]=[];
-            for(let j=0;j<8;j++){
-                this.grid[i][j]= new Cell(new Position(i,j));
+        // Initialize 8x8 board
+        for (let row = 0; row < 8; row++) {
+            this.board[row] = [];
+
+            for (let col = 0; col < 8; col++) {
+                this.board[row][col] = new Cell(row, col);
             }
         }
+
+        this.setupPieces();
     }
 
-    getPiece(pos: Position){
-        return this.grid[pos.row][pos.col].piece;
+    private setupPieces(): void {
+        // Add pawns
+        for (let col = 0; col < 8; col++) {
+            this.board[1][col].setPiece(new Pawn(Color.WHITE));
+            this.board[6][col].setPiece(new Pawn(Color.BLACK));
+        }
+
+        // White pieces
+        this.board[0][0].setPiece(new Rook(Color.WHITE));
+        this.board[0][1].setPiece(new Knight(Color.WHITE));
+        this.board[0][2].setPiece(new Bishop(Color.WHITE));
+        this.board[0][3].setPiece(new Queen(Color.WHITE));
+        this.board[0][4].setPiece(new King(Color.WHITE));
+        this.board[0][5].setPiece(new Bishop(Color.WHITE));
+        this.board[0][6].setPiece(new Knight(Color.WHITE));
+        this.board[0][7].setPiece(new Rook(Color.WHITE));
+
+        // Black pieces
+        this.board[7][0].setPiece(new Rook(Color.BLACK));
+        this.board[7][1].setPiece(new Knight(Color.BLACK));
+        this.board[7][2].setPiece(new Bishop(Color.BLACK));
+        this.board[7][3].setPiece(new Queen(Color.BLACK));
+        this.board[7][4].setPiece(new King(Color.BLACK));
+        this.board[7][5].setPiece(new Bishop(Color.BLACK));
+        this.board[7][6].setPiece(new Knight(Color.BLACK));
+        this.board[7][7].setPiece(new Rook(Color.BLACK));
     }
-}
 
-class MoveValidator {
+    public getCell(row: number, col: number): Cell {
+        return this.board[row][col];
+    }
 
-    validate(
-        board: Board,
-        move: Move
-    ): boolean {
+    public movePiece(move: Move): boolean {
+        const from = move.start;
+        const to = move.end;
 
-        const piece = board.getPiece(move.from);
+        const piece = from.getPiece();
 
-        if(!piece)
+        if (!piece || !piece.canMove(this, from, to)) {
             return false;
+        }
 
-        return piece.canMove(
-            board,
-            move.from,
-            move.to
-        );
+        to.setPiece(piece);
+        from.setPiece(undefined);
+
+        return true;
+    }
+
+    public getPiece(row: number, col: number): Piece | undefined {
+        return this.board[row][col].getPiece();
+    }
+
+    public setPiece(
+        row: number,
+        col: number,
+        piece?: Piece
+    ): void {
+        this.board[row][col].setPiece(piece);
+    }
+
+    public isCheckmate(color: Color): boolean {
+        // TODO: Implement checkmate logic
+        return false;
     }
 }
 
@@ -214,4 +272,125 @@ class ChessGame {
     switchTurn(){
         this.currentPlayer = this.currentPlayer === this.white ? this.black : this.white;
     }
+}
+
+Chess Game
+├── Board
+│ ├── Cell (row, col, piece)
+├── Position (row, col)
+├── Player
+├── Piece
+│ ├── King
+│ ├── Queen
+│ ├── Pawn
+│ ├── Bishop
+│ ├── Knight
+│ └── Rook
+└── Move
+
+
+public isCheck(color: Color): boolean {
+    let kingCell: Cell | undefined;
+
+    // Find the king
+    for (let row = 0; row < 8; row++) {
+        for (let col = 0; col < 8; col++) {
+            const piece = this.board[row][col].getPiece();
+
+            if (
+                piece instanceof King &&
+                piece.color === color
+            ) {
+                kingCell = this.board[row][col];
+                break;
+            }
+        }
+
+        if (kingCell) break;
+    }
+
+    if (!kingCell) {
+        throw new Error("King not found");
+    }
+
+    // Check if any opponent piece attacks the king
+    for (let row = 0; row < 8; row++) {
+        for (let col = 0; col < 8; col++) {
+            const piece = this.board[row][col].getPiece();
+
+            if (
+                piece &&
+                piece.color !== color
+            ) {
+                if (
+                    piece.canMove(
+                        this,
+                        this.board[row][col],
+                        kingCell
+                    )
+                ) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+public isCheckmate(color: Color): boolean {
+
+    // If king is not in check, cannot be checkmate
+    if (!this.isCheck(color)) {
+        return false;
+    }
+
+    // Try every move of every piece
+    for (let fromRow = 0; fromRow < 8; fromRow++) {
+        for (let fromCol = 0; fromCol < 8; fromCol++) {
+
+            const fromCell = this.board[fromRow][fromCol];
+            const piece = fromCell.getPiece();
+
+            if (!piece || piece.color !== color) {
+                continue;
+            }
+
+            // Try moving to every square
+            for (let toRow = 0; toRow < 8; toRow++) {
+                for (let toCol = 0; toCol < 8; toCol++) {
+
+                    const toCell = this.board[toRow][toCol];
+
+                    if (
+                        !piece.canMove(
+                            this,
+                            fromCell,
+                            toCell
+                        )
+                    ) {
+                        continue;
+                    }
+
+                    // Save original state
+                    const capturedPiece = toCell.getPiece();
+
+                    // Simulate move
+                    toCell.setPiece(piece);
+                    fromCell.setPiece(undefined);
+
+                    const stillInCheck = this.isCheck(color);
+
+                    // Undo move
+                    fromCell.setPiece(piece);
+                    toCell.setPiece(capturedPiece);
+
+                    // Found one move that escapes check
+                    if (!stillInCheck) {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    return true;
 }
