@@ -243,7 +243,6 @@ class AuthenticatedState implements ATMState {
 
   deposit(amount: number) {
     const card = this.atm.getCard()!;
-    this.atm.bank.credit(card.cardNumber, amount);
     const cashMap = new Map<Denomination, number>();
     let remaining = amount;
     const denoms: Denomination[] = [100, 50, 20, 10];
