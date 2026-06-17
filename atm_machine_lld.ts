@@ -275,3 +275,15 @@ class AuthenticatedState implements ATMState {
     console.log("Session ended");
   }
 }
+
+ATM
+├── cashInventory (cash)
+├── AtmState (interface)
+│ ├── IdleState (insertCard)
+│ ├── CardInsertedState (enterPin, ejectCard)
+│ └── AuthenticatedState (deposit, withdraw, checkBalance, ejectCard)
+├── Bank
+│ ├── Account
+│ └── Card
+├── currentCard
+└── Mutex
