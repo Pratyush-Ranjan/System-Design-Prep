@@ -228,7 +228,7 @@ VendingMachine
 ├── coinInventory (Coin)
 ├── State (interface)
 │ ├── IdleState (insertCoin)
-│ ├── ItemSelectState (selectitem, cancel)
+│ ├── ItemSelectState (insertCoin [more], selectitem, cancel [item not available, not more coin])
 │ └── DispenseState (selectItem, cancel, rollback)
 ├── ItemInventory
 │ └── Item
