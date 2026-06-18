@@ -91,6 +91,7 @@ interface State {
   insertCoin(coin: Coin): void;
   selectItem(code: string): void;
   cancel(): void;
+  addStock(code: string, quantity: number): void;
 }
 class VendingMachine {
   private state: State;
@@ -118,6 +119,11 @@ class VendingMachine {
     this.state.selectItem(code);
   }
 
+  addStock(code: string, quantity: number) {
+    if (this.isBusy) return console.log("Machine busy");
+    this.state.addStock(code, quantity);
+  }
+
   cancel() {
     this.state.cancel();
   }
@@ -136,6 +142,10 @@ class IdleState implements State {
 
   cancel() {
     console.log("Nothing to cancel");
+  }
+
+  addStock(code: string, quantity: number){
+    this.vm.inventory.restock(code, quantity);
   }
 }
 class ItemSelectedState implements State {
@@ -175,6 +185,10 @@ class ItemSelectedState implements State {
     console.log("Refunded:", this.insertedAmount);
     this.insertedAmount = 0;
     this.vm.setState(new IdleState(this.vm));
+  }
+
+  addStock(code: string, quantity: number) {
+    console.log("Item already selected - Machine busy");
   }
 }
 class DispensingState implements State {
