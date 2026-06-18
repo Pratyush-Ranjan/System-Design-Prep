@@ -472,13 +472,26 @@ class ElevatorSystem {
             floor
         );
     }
+
+    public tick(): void {
+        for (const elevator of [... this.elevators.values()]) {
+            elevator.step();
+        }
+    }
 }
 
-Floor
-Elevator
-ElevatorSystem
+const system = new ElevatorSystem(...);
+
+// every second
+setInterval(() => {
+    system.tick();
+}, 1000);
+
+ElevatorObserver
+Floor implemet observer
 ExternalRequest
 DispatchStrategy
 LookDispatchStrategy
 ElevatorScheduler
-ElevatorObserver
+Elevator
+ElevatorSystem
