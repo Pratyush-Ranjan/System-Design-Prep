@@ -487,11 +487,17 @@ setInterval(() => {
     system.tick();
 }, 1000);
 
-ElevatorObserver
-Floor implemet observer
-ExternalRequest
-DispatchStrategy
-LookDispatchStrategy
-ElevatorScheduler
-Elevator
+
 ElevatorSystem
+├── Elevator (map<id, elevator>)
+│ ├── currFloor
+│ ├── direction
+│ ├── state
+│ ├── ElevatorScheduler
+│ └── ElevatorObserver
+├── Floor (observer)
+│ ├── floor_number
+│ └── elevatorDisplay (map<id, [floor, direction]>)
+├── LookDispatchStrategy (assignElevator)
+│ └── dispatchStrategy
+├── ExternalRequest
