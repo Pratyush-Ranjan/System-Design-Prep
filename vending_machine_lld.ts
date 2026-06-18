@@ -142,6 +142,7 @@ class ItemSelectedState implements State {
   constructor(private vm: VendingMachine) {}
 
   insertCoin(coin: Coin) {
+    this.insertedAmount += coin;
     console.log("Inserted:", this.insertedAmount);
   }
 
@@ -150,11 +151,12 @@ class ItemSelectedState implements State {
     const item = this.vm.inventory.getItem(code);
 
     if (!item) {
-      console.log("Invalid item");
+      console.log("Invalid item - Choose any other item");
       return;
     }
     if (item.quantity <= 0) {
       console.log("Out of stock");
+      this.cancel();
       return;
     }
     this.vm.selectedItem = item;
@@ -163,11 +165,6 @@ class ItemSelectedState implements State {
     if (amount < item.price) {
       console.log(`Need ${item.price - amount} more`);
       return;
-    }
-    if (item.quantity <= 0) {
-        console.log("Out of stock");
-        this.cancel();
-        return;
     }
 
     this.vm.setState(new DispensingState(this.vm));
