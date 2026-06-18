@@ -226,3 +226,14 @@ class DispensingState implements State {
     }
   }
 }
+
+VendingMachine
+├── coinInventory (Coin)
+├── State (interface)
+│ ├── IdleState (insertCoin)
+│ ├── ItemSelectState (selectitem, cancel)
+│ └── DispenseState (selectItem, cancel, rollback)
+├── ItemInventory
+│ └── Item
+├── inserted amount (current)
+└── selected item (current)
