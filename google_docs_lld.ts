@@ -387,3 +387,17 @@ editor.executeOperation(
 editor.render();
 editor.save();
 console.log(versionManager.getHistory());
+
+DocEditor
+├── User (observer for document)
+├── Document
+│ ├── DocElement (array) [textElement, imageElement]
+│ └── DocPermission (user,role)
+├── Operation
+│ ├── addTextOperation
+│ ├── addImageOperation
+│ └── deleteOperation
+├── persistantStrategy
+│ ├── savetoFile
+│ └── savetoDB
+└── VersionManager
