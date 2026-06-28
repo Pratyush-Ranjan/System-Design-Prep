@@ -197,3 +197,14 @@ export class TaskManagementSystem{
     return this.filter.filter(this.taskLists.get(listId)?.getTasks()??[],c);
   }
 }
+
+
+Task Management
+├── Users (map<id, user>)
+├── Task (TaskList)
+│ ├── Comments
+│ ├── Parent task
+│ ├── Sub-task
+│ ├── TaskState (todo, in-progress, review, done) (canmoveto next state)
+│ └── NotificationService (observer)
+└── TaskFilter (filtercriteria)
