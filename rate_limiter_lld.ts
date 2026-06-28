@@ -21,7 +21,54 @@ class Mutex {
 export interface RateLimiter {
   allowRequest(userId: string): Promise<boolean>;
 }
+
 export class FixedWindowRateLimiter implements RateLimiter {
+
+    private lock = new Mutex();
+
+    private requests = new Map<
+        string,
+        {
+            window: number;
+            count: number;
+        }
+    >();
+
+    constructor(
+        private limit: number,
+        private windowMs: number,
+    ) {}
+
+    async allowRequest(userId: string): Promise<boolean> {
+
+        return this.lock.runExclusive(() => {
+
+            const currentWindow = Math.floor(Date.now() / this.windowMs);
+
+            let request = this.requests.get(userId);
+
+            if (!request || request.window !== currentWindow) {
+
+                request = {
+                    window: currentWindow,
+                    count: 0,
+                };
+
+                this.requests.set(userId, request);
+            }
+
+            if (request.count >= this.limit) {
+                return false;
+            }
+
+            request.count++;
+
+            return true;
+        });
+    }
+}
+
+export class RollingFixedWindowRateLimiter implements RateLimiter {
   private lock = new Mutex();
   private requests = new Map<string, { windowStart: number; count: number }>();
   constructor(
