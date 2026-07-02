@@ -1,3 +1,27 @@
+User
+Movie
+MovieService
+
+Seat
+Screen
+Theatre
+Show
+ShowService
+
+SeatLock
+SeatLockService
+
+Booking
+BookingService
+
+PaymentStrategy
+    ├── CardPayment
+    └── UpiPayment
+
+PaymentService
+
+NotificationService
+
 class User {
     constructor(
         private id: string,
