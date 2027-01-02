@@ -111,67 +111,80 @@ class Scoreboard implements GameObserver {
     }
 
     printScoreboard(): void {
-        console.log(this.scores);
+        console.log("===== SCOREBOARD (best score) =====");
+        this.scores.forEach((score, name) => console.log(`${name}: ${score}`));
     }
 }
 
 class Food {
-    private foodPositions: Map<string, boolean>;
+    private foodPositions: Set<string>; 
 
     constructor() {
-        this.foodPositions = new Map();
+        this.foodPositions = new Set();
     }
-
-    generateFood(board: Board) {
-        let r = Math.floor(Math.random() * board.getHeight());
-        let c = Math.floor(Math.random() * board.getWidth());
-        let pos = new Pair(r, c);
-
-        if (!this.foodExistAtPosition(pos)) {
-            this.foodPositions.set(pos.key(), true);
-        } else {
-            this.generateFood(board);
+    generateFood(board: Board, snake: Snake): boolean {
+        let freeCells: Pair[] = [];
+        for (let r = 0; r < board.getHeight(); r++) {
+            for (let c = 0; c < board.getWidth(); c++) {
+                let pos = new Pair(r, c);
+                if (!snake.snakeExistAtPosition(pos) && !this.foodExistAtPosition(pos)) {
+                    freeCells.push(pos);
+                }
+            }
         }
+        if (freeCells.length === 0) return false;
+
+        let pos = freeCells[Math.floor(Math.random() * freeCells.length)];
+        this.foodPositions.add(pos.key());
+        return true;
     }
 
     foodExistAtPosition(pair: Pair): boolean {
-        return this.foodPositions.get(pair.key()) || false;
+        return this.foodPositions.has(pair.key());
     }
 
-    removeFood(pair: Pair, board: Board) {
+    removeFood(pair: Pair, board: Board, snake: Snake) {
         this.foodPositions.delete(pair.key());
-        this.generateFood(board);
+        this.generateFood(board, snake);
     }
 }
 
 class Snake {
-    private positions: Pair[];
-    private snakePositions: Map<string, boolean>;
+    private positions: Pair[];             
+    private snakePositions: Set<string>;
 
     constructor() {
-        this.snakePositions = new Map();
+        this.snakePositions = new Set();
         this.positions = [new Pair(0, 0)];
-        this.snakePositions.set(new Pair(0, 0).key(), true);
+        this.snakePositions.add(new Pair(0, 0).key());
     }
 
     snakeMovement(row: number, col: number) {
         let p = new Pair(row, col);
-        this.positions.push(p);
-        this.snakePositions.set(p.key(), true);
+        this.positions.unshift(p);
+        this.snakePositions.add(p.key());
     }
 
     snakeExistAtPosition(pair: Pair): boolean {
-        return this.snakePositions.get(pair.key()) || false;
+        return this.snakePositions.has(pair.key());
     }
 
     getCurrentPosition(): Pair {
+        return this.positions[0];
+    }
+
+    getTail(): Pair {
         return this.positions[this.positions.length - 1];
     }
 
+    getLength(): number {
+        return this.positions.length;
+    }
+
     removeLastPosition() {
-        let p = this.positions.shift();
-        if (p) {
-            this.snakePositions.delete(p.key());
+        let tail = this.positions.pop();
+        if (tail) {
+            this.snakePositions.delete(tail.key());
         }
     }
 }
@@ -181,6 +194,7 @@ class Board {
     private height: number;
 
     constructor(w: number, h: number) {
+        if (w <= 0 || h <= 0) throw new Error("Board width and height must be positive");
         this.width = w;
         this.height = h;
     }
@@ -195,6 +209,13 @@ class Board {
 }
 
 class Game {
+    private static readonly strategyMap: Record<MOVEMENT_TYPE, movementStrategy> = {
+        [MOVEMENT_TYPE.UP]: new UpMove(),
+        [MOVEMENT_TYPE.DOWN]: new DownMove(),
+        [MOVEMENT_TYPE.LEFT]: new LeftMove(),
+        [MOVEMENT_TYPE.RIGHT]: new RightMove(),
+    };
+
     private board: Board;
     private player: Player;
     private score: number;
@@ -203,18 +224,18 @@ class Game {
     private observers: GameObserver[];
     private status: GAME_STATUS;
 
-    constructor(player: Player, width: number, height: number) {
+    constructor(player: Player, width: number, height: number, foodCount: number = 3) {
         this.board = new Board(width, height);
         this.score = 0;
         this.snake = new Snake();
-        this.observers = [new Scoreboard()];
+        this.observers = [];
         this.player = player;
         this.food = new Food();
         this.status = GAME_STATUS.IN_PROGRESS;
 
-        this.food.generateFood(this.board);
-        this.food.generateFood(this.board);
-        this.food.generateFood(this.board);
+        for (let i = 0; i < foodCount; i++) {
+            this.food.generateFood(this.board, this.snake);
+        }
     }
 
     getPlayer(): Player {
@@ -225,48 +246,43 @@ class Game {
         return this.score;
     }
 
+    getStatus(): GAME_STATUS {
+        return this.status;
+    }
+
     snakeMove(movementType: MOVEMENT_TYPE) {
-        let currPos = this.snake.getCurrentPosition();
-        let row = currPos.getRow();
-        let col = currPos.getCol();
-
-        let move: movementProcessor;
-
-        if (movementType == MOVEMENT_TYPE.UP) {
-            move = new movementProcessor(new UpMove());
-        } else if (movementType == MOVEMENT_TYPE.DOWN) {
-            move = new movementProcessor(new DownMove());
-        } else if (movementType == MOVEMENT_TYPE.LEFT) {
-            move = new movementProcessor(new LeftMove());
-        } else {
-            move = new movementProcessor(new RightMove());
+        if (this.status === GAME_STATUS.ENDED) {
+            throw new Error("Game has ended");
         }
 
-        let nextPos = move.getPosition(row, col);
+        let currPos = this.snake.getCurrentPosition();
+        let move = new movementProcessor(Game.strategyMap[movementType]);
+        let nextPos = move.getPosition(currPos.getRow(), currPos.getCol());
 
-        if (this.checkKill(nextPos)) return;
+        let willEat = this.food.foodExistAtPosition(nextPos);
+
+        if (this.checkKill(nextPos, willEat)) return;
 
         this.snake.snakeMovement(nextPos.getRow(), nextPos.getCol());
 
-        if (this.food.foodExistAtPosition(nextPos)) {
+        if (willEat) {
             this.score += 1;
-            this.food.removeFood(nextPos, this.board);
+            this.food.removeFood(nextPos, this.board, this.snake);
         } else {
             this.snake.removeLastPosition();
         }
     }
 
-    checkKill(nextPos: Pair): boolean {
+    checkKill(nextPos: Pair, willEat: boolean): boolean {
         let r = nextPos.getRow();
         let c = nextPos.getCol();
 
-        if (
-            r < 0 ||
-            c < 0 ||
-            r >= this.board.getHeight() ||
-            c >= this.board.getWidth() ||
-            this.snake.snakeExistAtPosition(nextPos)
-        ) {
+        let hitsWall = r < 0 || c < 0 || r >= this.board.getHeight() || c >= this.board.getWidth();
+        let tail = this.snake.getTail();
+        let isTail = nextPos.key() === tail.key() && this.snake.getLength() > 2;
+        let hitsBody = this.snake.snakeExistAtPosition(nextPos) && !(isTail && !willEat);
+
+        if (hitsWall || hitsBody) {
             this.status = GAME_STATUS.ENDED;
             this.notifyObservers();
             return true;
@@ -284,34 +300,59 @@ class Game {
     addObservers(observer: GameObserver) {
         this.observers.push(observer);
     }
+
+    printBoard(): void {
+        let lines: string[] = [];
+        for (let r = 0; r < this.board.getHeight(); r++) {
+            let row = "";
+            for (let c = 0; c < this.board.getWidth(); c++) {
+                let p = new Pair(r, c);
+                if (p.key() === this.snake.getCurrentPosition().key()) row += " H";
+                else if (this.snake.snakeExistAtPosition(p)) row += " S";
+                else if (this.food.foodExistAtPosition(p)) row += " *";
+                else row += " .";
+            }
+            lines.push(row);
+        }
+        console.log(lines.join("\n") + `\nScore: ${this.score}  Status: ${this.status}\n`);
+    }
 }
 
-Correction:-
-1.) Use Set instead of Map
-private snakePositions: Map<string, boolean>;
-private snakePositions: Set<string>;
-this.snakePositions.add(p.key());
-this.snakePositions.has(p.key())
-2.) Use deque-like behavior for snake body (head at front & tail at end)
-snakeMovement(row: number, col: number) {
-let p = new Pair(row, col);
-this.positions.unshift(p);
-this.snakePositions.add(p.key());
+function playGame(player: Player, scoreboard: Scoreboard, moves: MOVEMENT_TYPE[]): void {
+    let game = new Game(player, 6, 6);
+    game.addObservers(scoreboard);
+
+    console.log(`--- ${player.name} starts ---`);
+    game.printBoard();
+
+    for (const move of moves) {
+        if (game.getStatus() === GAME_STATUS.ENDED) break;
+        console.log(`Move: ${move}`);
+        game.snakeMove(move);
+        game.printBoard();
+    }
+
+    if (game.getStatus() === GAME_STATUS.ENDED) {
+        console.log(`${player.name}'s game over. Final score: ${game.getScore()}\n`);
+    }
 }
-removeLastPosition(){
-let tail = this.positions.pop();
-if(tail){
-this.snakePositions.delete(tail.key());
+function main(): void {
+    const scoreboard = new Scoreboard();
+    const asha = new Player("Asha");
+    const ravi = new Player("Ravi");
+
+    const { UP, DOWN, LEFT, RIGHT } = MOVEMENT_TYPE;
+
+    // Asha sweeps the top rows, then runs into the right wall
+    playGame(asha, scoreboard, [RIGHT, RIGHT, RIGHT, RIGHT, RIGHT, DOWN, LEFT, LEFT, LEFT, LEFT, LEFT, DOWN, RIGHT, RIGHT, RIGHT, RIGHT, RIGHT, RIGHT]);
+
+    // Ravi goes straight up into the top wall
+    playGame(ravi, scoreboard, [DOWN, DOWN, RIGHT, UP, UP, UP]);
+
+    scoreboard.printScoreboard();
 }
-}
-3.) Optimize movement strategy
-const strategyMap = {
-[MOVEMENT_TYPE.UP]: new UpMove(),
-[MOVEMENT_TYPE.DOWN]: new DownMove(),
-[MOVEMENT_TYPE.LEFT]: new LeftMove(),
-[MOVEMENT_TYPE.RIGHT]: new RightMove(),
-};
-let move = new movementProcessor(strategyMap[movementType]);
+main();
+
 Game
 ├── Board
 ├── Snake
