@@ -353,6 +353,62 @@ function main(): void {
 }
 main();
 
+// The tick: the snake keeps moving in its current direction every tickMillis.
+// The player only changes the direction now and then.
+class GameEngine {
+    private game: Game;
+    private direction: MOVEMENT_TYPE = MOVEMENT_TYPE.RIGHT;
+    private lastMoved: MOVEMENT_TYPE = MOVEMENT_TYPE.RIGHT;
+    private timer: ReturnType<typeof setInterval> | null = null;
+    private onEnd: (() => void) | null = null;
+
+    constructor(game: Game) {
+        this.game = game;
+    }
+
+    getGame(): Game {
+        return this.game;
+    }
+
+    // Resolves when the game ends
+    start(tickMillis: number): Promise<void> {
+        return new Promise(resolve => {
+            this.onEnd = resolve;
+            this.timer = setInterval(() => this.tick(), tickMillis);
+        });
+    }
+
+    // Called by the player. A 180° turn would crash into the neck, so it is ignored.
+    changeDirection(newDirection: MOVEMENT_TYPE): void {
+        if (newDirection === OPPOSITE[this.lastMoved] && this.game.getSnakeLength() > 1) return;
+        this.direction = newDirection;
+    }
+
+    private tick(): void {
+        try {
+            let d = this.direction;
+            this.game.snakeMove(d);
+            this.lastMoved = d;
+            if (this.game.getStatus() === GAME_STATUS.ENDED) this.stop();
+        } catch (e) {
+            console.error("Tick failed:", (e as Error).message);
+            this.stop();
+        }
+    }
+
+    stop(): void {
+        if (this.timer !== null) clearInterval(this.timer);
+        this.timer = null;
+        if (this.onEnd) this.onEnd();
+        this.onEnd = null;
+    }
+}
+
+// Simulates a player pressing a key every `everyMs` milliseconds.
+function pressKeys(engine: GameEngine, keys: MOVEMENT_TYPE[], everyMs: number): void {
+    keys.forEach((key, i) => setTimeout(() => engine.changeDirection(key), (i + 1) * everyMs));
+}
+
 Game
 ├── Board
 ├── Snake
